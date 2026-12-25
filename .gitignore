@@ -1,0 +1,17 @@
+# Markdown & documentation
+*.md
+docs/
+
+# PDFs
+*.pdf
+*.PDF
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/

@@ -1,0 +1,66 @@
+[project]
+name = "backend"
+version = "0.1.0"
+description = "Examforces backend API and ingestion pipeline foundation"
+readme = "README.md"
+authors = [
+    { name = "Samarjeet Choudhary", email = "samarjeetchoudhary91@gmail.com" },
+]
+requires-python = ">=3.14"
+dependencies = [
+    "boto3>=1.36.0",
+    "email-validator>=2.2.0",
+    "fastapi[standard]>=0.168.3",
+    "google-genai>=1.0.0",
+    "httpx>=0.28.1",
+    "pdfplumber>=0.11.5",
+    "pgvector>=0.4.2",
+    "psycopg[binary,pool]>=3.2.0",
+    "pwdlib[argon2]>=0.2.1",
+    "pycountry>=24.6.1",
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.7.0",
+    "pyjwt>=2.10.0",
+    "pymupdf>=1.25.0",
+    "redis>=5.2.0",
+    "structlog>=25.1.0",
+    "tenacity>=9.0.0",
+    "uvicorn>=0.34.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-cov>=6.0.0",
+    "ruff>=0.9.0",
+]
+
+[project.scripts]
+backend = "backend:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[tool.fastapi]
+entrypoint = "backend.main:app"
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC"]
+ignore = ["E501"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -q"
+markers = [
+    "integration: tests requiring live Postgres and Redis services",
+]

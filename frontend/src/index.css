@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-border-input: var(--border-input);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-subtle: var(--primary-subtle);
+  --color-primary-text: var(--primary-text);
+  --color-danger: var(--danger);
+  --color-danger-subtle: var(--danger-subtle);
+  --color-danger-text: var(--danger-text);
+  --color-easy: var(--easy);
+  --color-easy-subtle: var(--easy-subtle);
+  --color-easy-text: var(--easy-text);
+  --color-medium: var(--medium);
+  --color-medium-subtle: var(--medium-subtle);
+  --color-medium-text: var(--medium-text);
+  --color-hard: var(--hard);
+  --color-hard-subtle: var(--hard-subtle);
+  --color-hard-text: var(--hard-text);
+  --color-streak: #c8431d;
+  --color-art-panel: #0a0e0c;
+  --color-panel-dark: #111614;
+  --color-panel-dark-card: #1a211e;
+  --color-panel-dark-border: #2e3934;
+  --color-panel-dark-text: #e8efeb;
+  --color-panel-dark-muted: #97a69e;
+  --color-google-blue: #4285f4;
+  --color-google-red: #ea4335;
+  --color-google-yellow: #fbbc05;
+  --color-google-green: #34a853;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-badge: 4px;
+}
+
+:root {
+  --bg: #f3f7f4;
+  --surface: #ffffff;
+  --surface-raised: #e9f0eb;
+  --border: #d5e0d9;
+  --border-strong: #b7c8be;
+  --border-input: #7a8f83;
+  --text: #17201b;
+  --text-muted: #55645c;
+  --primary: #1f7a4d;
+  --on-primary: #ffffff;
+  --primary-subtle: #e3f1e9;
+  --primary-text: #145333;
+  --danger: #b4322b;
+  --danger-subtle: #f9e8e7;
+  --danger-text: #7c1f1a;
+  --easy: #1f7a4d;
+  --easy-subtle: #e3f1e9;
+  --easy-text: #145333;
+  --medium: #9a6310;
+  --medium-subtle: #f7efe0;
+  --medium-text: #74480a;
+  --hard: #b4322b;
+  --hard-subtle: #f9e8e7;
+  --hard-text: #7c1f1a;
+}
+
+.dark {
+  --bg: #111614;
+  --surface: #1a211e;
+  --surface-raised: #222b27;
+  --border: #2e3934;
+  --border-strong: #425049;
+  --border-input: #66776d;
+  --text: #e8efeb;
+  --text-muted: #97a69e;
+  --primary: #3fb27f;
+  --on-primary: #0c1a13;
+  --primary-subtle: #172b22;
+  --primary-text: #7fd6ae;
+  --danger: #e06c65;
+  --danger-subtle: #2c1b1a;
+  --danger-text: #f09d98;
+  --easy: #3fb27f;
+  --easy-subtle: #172b22;
+  --easy-text: #7fd6ae;
+  --medium: #d9a74a;
+  --medium-subtle: #2b2416;
+  --medium-text: #ecc676;
+  --hard: #e06c65;
+  --hard-subtle: #2c1b1a;
+  --hard-text: #f09d98;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer base {
+  button:not(:disabled),
+  select:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+}
