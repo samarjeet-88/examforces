@@ -256,6 +256,6 @@ class QuestionService(BaseLogger):
             marks_awarded=float(inserted["marks_awarded"]),
             time_taken_sec=inserted["time_taken_sec"],
             created_at=inserted["created_at"],
-            correct_answer=correct_answer,
+            correct_answer=correct_answer if is_correct else {},
             current_streak=current_streak,
         )

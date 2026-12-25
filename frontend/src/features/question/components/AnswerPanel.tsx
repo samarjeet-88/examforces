@@ -188,9 +188,11 @@ export function AnswerPanel({
                 : result.marks_awarded}{" "}
               marks)
             </span>
-            <span className="text-xs opacity-90">
-              {formatCorrectAnswer(result)}
-            </span>
+            {result.is_correct && formatCorrectAnswer(result) ? (
+              <span className="text-xs opacity-90">
+                {formatCorrectAnswer(result)}
+              </span>
+            ) : null}
           </div>
         </div>
       ) : null}

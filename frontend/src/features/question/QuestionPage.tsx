@@ -176,7 +176,7 @@ export function QuestionPage() {
   }, [questionId, user]);
 
   useEffect(() => {
-    if (loading || !question || result) {
+    if (loading || !question || result?.is_correct) {
       return;
     }
     const timer = window.setInterval(() => {
@@ -185,7 +185,7 @@ export function QuestionPage() {
     return () => {
       window.clearInterval(timer);
     };
-  }, [loading, question, result]);
+  }, [loading, question, result?.is_correct]);
 
   useEffect(() => {
     if (!question || question.type.toUpperCase() !== "MCQ" || signInOpen) {

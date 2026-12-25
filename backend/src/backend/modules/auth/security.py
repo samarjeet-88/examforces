@@ -14,6 +14,7 @@ from backend.modules.auth.schemas import GoogleUserInfo
 from backend.modules.auth.validators import normalize_email
 from backend.modules.core.config import Settings
 from backend.modules.core.exceptions import UnauthorizedError
+from backend.modules.core.logging import BaseLogger
 
 
 class PasswordHasher:
@@ -70,7 +71,7 @@ class TokenManager:
         return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
 
 
-class GoogleTokenVerifier:
+class GoogleTokenVerifier(BaseLogger):
     def __init__(self, settings: Settings) -> None:
         self._client_id = settings.google_client_id
 
@@ -84,6 +85,7 @@ class GoogleTokenVerifier:
                 self._client_id,
             )
         except Exception as exc:
+            self.log.warning("google_id_token_verify_failed", error=str(exc))
             raise UnauthorizedError("Invalid Google ID token.") from exc
 
         email = claims.get("email")
