@@ -112,3 +112,11 @@ def test_schema_rejects_inconsistent_table_columns() -> None:
     bad_stmt = "| Raider |\n| --- | --- | --- |\n| 1 | Arjun | 200 |"
     with pytest.raises(ValidationError, match="inconsistent column counts"):
         _sample_mcq(statement_md=bad_stmt)
+
+
+def test_validator_handles_escaped_dollar_inside_inline_math() -> None:
+    validator = QuestionValidator()
+    q = _sample_mcq(statement_md=r"The end marker $\$$ and operator $\#$ are used.")
+    result = validator.validate(q)
+    assert result.is_valid is True
+    assert result.errors == []

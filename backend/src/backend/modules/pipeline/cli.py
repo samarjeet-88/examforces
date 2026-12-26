@@ -10,21 +10,45 @@ from backend.modules.pipeline.extractor import GeminiExtractor
 from backend.modules.pipeline.key_parser import AnswerKeyParser
 from backend.modules.pipeline.prompt import PromptLoader
 from backend.modules.pipeline.repository import PipelineRepository
-from backend.modules.pipeline.service import IngestionService, discover_da_papers
+from backend.modules.pipeline.service import (
+    IngestionService,
+    discover_cs_papers,
+    discover_da_papers,
+)
 from backend.modules.pipeline.splitter import GatePdfSplitter
 from backend.modules.pipeline.validator import QuestionValidator
 from backend.modules.storage import create_storage
 
 
-async def _run(papers_dir: Path, year: int | None, force: bool) -> None:
+def _parse_years(raw: str | None) -> set[int] | None:
+    if not raw:
+        return None
+    return {int(item.strip()) for item in raw.split(",") if item.strip()}
+
+
+async def _run(
+    papers_dir: Path,
+    paper: str,
+    year: int | None,
+    years: set[int] | None,
+    exclude_years: set[int] | None,
+    set_no: int | None,
+    force: bool,
+) -> None:
     settings = get_settings()
     setup_logging(settings)
 
-    specs = discover_da_papers(papers_dir)
+    specs = discover_cs_papers(papers_dir) if paper == "CS" else discover_da_papers(papers_dir)
     if year is not None:
         specs = [spec for spec in specs if spec.year == year]
+    if years is not None:
+        specs = [spec for spec in specs if spec.year in years]
+    if exclude_years is not None:
+        specs = [spec for spec in specs if spec.year not in exclude_years]
+    if set_no is not None:
+        specs = [spec for spec in specs if spec.set_no == set_no]
     if not specs:
-        raise SystemExit(f"No matching GATE DA papers found in {papers_dir}")
+        raise SystemExit(f"No matching GATE {paper} papers found in {papers_dir}")
 
     db = Database(settings)
     await db.open()
@@ -59,16 +83,30 @@ async def _run(papers_dir: Path, year: int | None, force: bool) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Ingest GATE DA previous year papers")
+    parser = argparse.ArgumentParser(description="Ingest GATE previous year papers")
     parser.add_argument(
         "--papers-dir",
         type=Path,
         default=Path("DAPREVIOUSYEAR"),
     )
+    parser.add_argument("--paper", choices=("DA", "CS"), default="DA")
     parser.add_argument("--year", type=int, default=None)
+    parser.add_argument("--years", type=str, default=None)
+    parser.add_argument("--exclude-years", type=str, default=None)
+    parser.add_argument("--set", dest="set_no", type=int, default=None)
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
-    asyncio.run(_run(args.papers_dir, args.year, args.force))
+    asyncio.run(
+        _run(
+            args.papers_dir,
+            args.paper,
+            args.year,
+            _parse_years(args.years),
+            _parse_years(args.exclude_years),
+            args.set_no,
+            args.force,
+        )
+    )
 
 
 if __name__ == "__main__":

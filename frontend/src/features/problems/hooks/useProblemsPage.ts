@@ -283,15 +283,53 @@ export function useProblemsPage() {
     setSearchParams({});
   }
 
-  const activeExamObj = useMemo(() => {
-    if (urlExam) {
-      return exams.find((e) => e.code === urlExam) ?? null;
+  const activeExamObj = useMemo<ExamOut | null>(() => {
+    if (exams.length === 0) {
+      return null;
     }
-    if (user?.preferred_exams?.length) {
-      return exams.find((e) => e.code === user.preferred_exams[0]) ?? null;
+    const targetCodes =
+      urlExams.length > 0
+        ? urlExams
+        : user?.preferred_exams?.length
+          ? user.preferred_exams
+          : exams.map((e) => e.code);
+    const selected = exams.filter((e) => targetCodes.includes(e.code));
+    if (selected.length === 0) {
+      return exams[0] ?? null;
     }
-    return exams.find((e) => e.code === "GATE_DA") ?? exams[0] ?? null;
-  }, [exams, urlExam, user]);
+    if (selected.length === 1) {
+      return selected[0]!;
+    }
+    const topicMap = new Map<
+      string,
+      { slug: string; name: string; question_count: number }
+    >();
+    let totalCount = 0;
+    for (const exam of selected) {
+      totalCount += exam.question_count ?? 0;
+      for (const topic of exam.topics ?? []) {
+        const existing = topicMap.get(topic.slug);
+        if (existing) {
+          existing.question_count += topic.question_count;
+        } else {
+          topicMap.set(topic.slug, {
+            slug: topic.slug,
+            name: topic.name,
+            question_count: topic.question_count,
+          });
+        }
+      }
+    }
+    return {
+      id: "ALL",
+      code: "ALL",
+      name: "All selected exams",
+      question_count: totalCount,
+      topics: Array.from(topicMap.values()).sort(
+        (a, b) => b.question_count - a.question_count,
+      ),
+    };
+  }, [exams, urlExams, user]);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 

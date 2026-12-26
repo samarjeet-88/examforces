@@ -11,6 +11,13 @@ from backend.modules.core.logging import BaseLogger
 from backend.modules.pipeline.schemas import ExtractedQuestion, QuestionCrop
 
 
+def _is_transient_network_error(exc: BaseException) -> bool:
+    name = type(exc).__name__.lower()
+    return isinstance(exc, (TimeoutError, ConnectionError, OSError)) or any(
+        token in name for token in ("timeout", "connecterror", "readerror", "protocolerror")
+    )
+
+
 def _build_candidate_models(primary: str, fallback_csv: str) -> list[str]:
     ordered: list[str] = []
     for raw in [primary, *fallback_csv.split(",")]:
@@ -73,6 +80,15 @@ class GeminiExtractor(BaseLogger):
                     code=exc.code,
                     status=exc.status,
                 )
+            except Exception as exc:
+                if _is_transient_network_error(exc):
+                    self.log.warning(
+                        "gemini_probe_timeout",
+                        model=candidate,
+                        error=str(exc),
+                    )
+                    continue
+                raise
         raise RuntimeError(f"No Gemini model available from candidates: {self._candidates}")
 
     def _call_model(
@@ -155,6 +171,17 @@ class GeminiExtractor(BaseLogger):
                         model=candidate,
                         code=exc.code,
                         status=exc.status,
+                    )
+                    continue
+                raise
+            except Exception as exc:
+                if _is_transient_network_error(exc):
+                    last_exc = exc
+                    self.log.warning(
+                        "gemini_timeout_fallback",
+                        model=candidate,
+                        question_number=crop.question_number,
+                        error=str(exc),
                     )
                     continue
                 raise

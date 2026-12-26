@@ -29,6 +29,23 @@ def test_parse_mcq_msq_nat_mta_dropped() -> None:
     assert dropped is not None
     assert dropped.key_status == "dropped"
 
+    nat_colon = parse_answer_key_row(["47", "NAT", "CS-2", "8.2 : 8.3", "2"])
+    assert nat_colon is not None
+    assert nat_colon.section == "CS"
+    assert nat_colon.nat_min == Decimal("8.2")
+    assert nat_colon.nat_max == Decimal("8.3")
+
+    old_2014 = parse_answer_key_row(["CS", "55", "1.6 to 1.6", "2"])
+    assert old_2014 is not None
+    assert old_2014.section == "CS"
+    assert old_2014.question_type == "NAT"
+    assert old_2014.nat_min == Decimal("1.6")
+
+    old_2011 = parse_answer_key_row(["CS", "1", "C", "B", "A", "C"])
+    assert old_2011 is not None
+    assert old_2011.question_number == 1
+    assert old_2011.correct_labels == ["C"]
+
 
 def test_discover_da_papers_pairs_keys_by_year() -> None:
     papers_dir = Path("DAPREVIOUSYEAR")

@@ -18,6 +18,7 @@ class SearchIndexer(BaseLogger):
         filterable_attributes: list[str] | None = None,
         sortable_attributes: list[str] | None = None,
         ranking_rules: list[str] | None = None,
+        max_total_hits: int | None = None,
     ) -> None:
         get_res = await self._client.request("GET", f"/indexes/{index_name}")
         if get_res.status_code == 404:
@@ -40,6 +41,8 @@ class SearchIndexer(BaseLogger):
             settings["sortableAttributes"] = sortable_attributes
         if ranking_rules is not None:
             settings["rankingRules"] = ranking_rules
+        if max_total_hits is not None:
+            settings["pagination"] = {"maxTotalHits": max_total_hits}
 
         if settings:
             patch_res = await self._client.request(

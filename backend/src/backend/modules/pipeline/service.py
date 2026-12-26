@@ -54,6 +54,33 @@ def discover_da_papers(papers_dir: Path) -> list[PaperSpec]:
     return specs
 
 
+def discover_cs_papers(papers_dir: Path) -> list[PaperSpec]:
+    specs: list[PaperSpec] = []
+    for pdf_path in sorted(papers_dir.glob("GATE-CS-*-Master-Question-Paper.pdf")):
+        match = re.match(
+            r"GATE-CS-(\d{4})-Set-(\d+)-Master-Question-Paper\.pdf$",
+            pdf_path.name,
+        )
+        if not match:
+            continue
+        year = int(match.group(1))
+        set_no = int(match.group(2))
+        key_path = papers_dir / f"GATE-CS-{year}-Set-{set_no}-Answer-Key.pdf"
+        if not key_path.exists():
+            continue
+        specs.append(
+            PaperSpec(
+                exam="GATE",
+                paper="CS",
+                year=year,
+                set_no=set_no,
+                pdf_path=pdf_path,
+                answer_key_path=key_path,
+            )
+        )
+    return specs
+
+
 def replace_figure_placeholders(text: str, asset_id_map: dict[int, UUID]) -> str:
     def _sub(match: re.Match[str]) -> str:
         fig_id = int(match.group(2))
@@ -120,25 +147,44 @@ class IngestionService(BaseLogger):
                 conn=conn,
             )
 
-        answer_keys = self._key_parser.parse_pdf(spec.answer_key_path)
+        answer_keys_by_section = self._key_parser.parse_pdf_by_section(spec.answer_key_path)
+        answer_keys = {q_num: entry for (_sec, q_num), entry in answer_keys_by_section.items()}
         crops = self._splitter.split_pdf(spec.pdf_path)
+        has_section_restart = any(c.section == "CS" and c.question_number == 1 for c in crops)
         if crops:
             self._extractor.probe_available_model(crops[0])
 
         stats = {"ingested": 0, "skipped": 0, "invalid": 0}
         for crop in crops:
-            if not force and await self._repo.has_question_for_paper(
-                paper_id, crop.question_number
-            ):
+            stored_q_num = (
+                crop.question_number + 10
+                if has_section_restart and crop.section == "CS"
+                else crop.question_number
+            )
+            if not force and await self._repo.has_question_for_paper(paper_id, stored_q_num):
                 stats["skipped"] += 1
                 continue
 
-            extracted, raw_json = self._extractor.extract(crop)
+            try:
+                extracted, raw_json = self._extractor.extract(crop)
+            except Exception as exc:
+                self.log.warning(
+                    "question_extraction_failed_skipped",
+                    paper=f"{spec.exam}-{spec.paper}-{spec.year}",
+                    question_number=stored_q_num,
+                    error=str(exc),
+                )
+                stats["invalid"] += 1
+                continue
+            if extracted.question_number != stored_q_num:
+                extracted = extracted.model_copy(update={"question_number": stored_q_num})
+            if crop.section and not extracted.section:
+                extracted = extracted.model_copy(update={"section": crop.section})
             validation = self._validator.validate(extracted)
 
             await self._repo.save_candidate(
                 paper_id=paper_id,
-                question_number=crop.question_number,
+                question_number=stored_q_num,
                 source_crop_key=None,
                 model_name=self._extractor.model_name,
                 prompt_version=self._settings.pipeline_prompt_version,
@@ -152,7 +198,7 @@ class IngestionService(BaseLogger):
                 self.log.warning(
                     "question_validation_failed",
                     paper=f"{spec.exam}-{spec.paper}-{spec.year}",
-                    question_number=crop.question_number,
+                    question_number=stored_q_num,
                     errors=validation.errors,
                 )
                 stats["invalid"] += 1
@@ -164,7 +210,10 @@ class IngestionService(BaseLogger):
                     crop_obj=crop,
                     extracted=extracted,
                     validation=validation,
-                    key_entry=answer_keys.get(crop.question_number),
+                    key_entry=(
+                        answer_keys_by_section.get((crop.section, crop.question_number))
+                        or answer_keys.get(crop.question_number)
+                    ),
                 )
                 stats["ingested"] += 1
 

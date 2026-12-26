@@ -77,10 +77,10 @@ class QuestionValidator:
         if bad_chars:
             errors.append(f"Unicode math characters found: {''.join(bad_chars)}.")
 
-        single_dollar_text = without_code.replace("$$", "")
-        if without_code.count("$$") % 2 != 0:
+        unescaped = without_code.replace(r"\$", " ")
+        if unescaped.count("$$") % 2 != 0:
             errors.append("Unbalanced display math $$ delimiters.")
-        if single_dollar_text.replace(r"\$", "").count("$") % 2 != 0:
+        if unescaped.replace("$$", "").count("$") % 2 != 0:
             errors.append("Unbalanced inline math $ delimiters.")
 
         if self._has_unbalanced_braces(without_code):

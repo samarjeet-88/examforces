@@ -14,6 +14,7 @@ SEARCHABLE_ATTRIBUTES = ["statement_md"]
 FILTERABLE_ATTRIBUTES = ["exams", "years", "topics", "difficulty"]
 SORTABLE_ATTRIBUTES = ["q_no"]
 RANKING_RULES = ["sort", "words", "typo", "proximity", "attribute", "exactness"]
+MAX_TOTAL_HITS = 10000
 DEFAULT_BATCH_SIZE = 500
 
 
@@ -47,6 +48,7 @@ async def sync_questions_index(
         filterable_attributes=FILTERABLE_ATTRIBUTES,
         sortable_attributes=SORTABLE_ATTRIBUTES,
         ranking_rules=RANKING_RULES,
+        max_total_hits=MAX_TOTAL_HITS,
     )
     repo = QuestionRepository(db)
     stats = await indexer.sync_batches(

@@ -139,28 +139,27 @@ class AuthRepository(BaseRepository):
         )
         topic_rows = await self.run(
             """
-            WITH RECURSIVE topic_roots AS (
-                SELECT id, exam, slug, name, slug AS root_slug, name AS root_name
+            WITH RECURSIVE topic_ancestors AS (
+                SELECT id AS topic_id, exam, slug AS ancestor_slug, name AS ancestor_name, parent_id
                 FROM topics
-                WHERE parent_id IS NULL
                 UNION ALL
-                SELECT t.id, t.exam, t.slug, t.name, tr.root_slug, tr.root_name
-                FROM topics t
-                JOIN topic_roots tr ON t.parent_id = tr.id
+                SELECT ta.topic_id, t.exam, t.slug, t.name, t.parent_id
+                FROM topic_ancestors ta
+                JOIN topics t ON t.id = ta.parent_id
             ),
-            primary_topic AS (
-                SELECT DISTINCT ON (qt.question_id)
-                    tr.exam,
-                    tr.root_slug,
-                    tr.root_name
-                FROM question_topics qt
-                JOIN topic_roots tr ON tr.id = qt.topic_id
-                ORDER BY qt.question_id, tr.root_slug
+            root_slugs AS (
+                SELECT DISTINCT slug FROM topics WHERE parent_id IS NULL
             )
-            SELECT exam, root_slug AS slug, root_name AS name, COUNT(*)::int AS question_count
-            FROM primary_topic
-            GROUP BY exam, root_slug, root_name
-            ORDER BY exam, question_count DESC, root_name ASC
+            SELECT
+                ta.exam,
+                ta.ancestor_slug AS slug,
+                ta.ancestor_name AS name,
+                COUNT(DISTINCT qt.question_id)::int AS question_count
+            FROM question_topics qt
+            JOIN topic_ancestors ta ON ta.topic_id = qt.topic_id
+            WHERE ta.ancestor_slug IN (SELECT slug FROM root_slugs)
+            GROUP BY ta.exam, ta.ancestor_slug, ta.ancestor_name
+            ORDER BY ta.exam, question_count DESC, ta.ancestor_name ASC
             """,
             fetch="all",
             conn=conn,

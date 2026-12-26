@@ -211,12 +211,7 @@ class PipelineRepository(BaseRepository):
                 marks, negative_marks, key_status
             )
             VALUES (%s, %s, %s, %s, %s, %s, %s)
-            ON CONFLICT (paper_id, question_number) DO UPDATE SET
-                question_id = EXCLUDED.question_id,
-                section = EXCLUDED.section,
-                marks = EXCLUDED.marks,
-                negative_marks = EXCLUDED.negative_marks,
-                key_status = EXCLUDED.key_status
+            ON CONFLICT DO NOTHING
             """,
             (
                 question_id,

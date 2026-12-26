@@ -148,6 +148,7 @@ class QuestionCrop(BaseModel):
     model_config = {"arbitrary_types_allowed": True}
 
     question_number: int = Field(ge=1)
+    section: str | None = None
     page_number: int = Field(ge=0)
     rect_coords: tuple[float, float, float, float]
     png_bytes: bytes
